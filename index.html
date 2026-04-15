@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#2563eb">
+  <title>账号管理器</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 顶部导航栏 -->
+    <header class="app-header" id="app-header" style="display: none;">
+      <h1 class="app-title">🔐 账号管理器</h1>
+      <nav class="header-nav">
+        <button class="btn btn-ghost" id="btn-back" style="display: none;" aria-label="返回">← 返回</button>
+        <button class="btn btn-ghost" id="btn-settings" aria-label="设置">⚙ 设置</button>
+      </nav>
+    </header>
+
+    <!-- 消息提示区域 -->
+    <div id="message-container" class="message-container" role="alert" aria-live="polite"></div>
+
+    <!-- 登录 / 设置主密码视图 -->
+    <section id="view-login" class="view view-active" aria-label="登录">
+      <div class="view-content center-content">
+        <div class="card login-card">
+          <h2 id="login-title" class="card-title">🔐 账号管理器</h2>
+          <p id="login-subtitle" class="card-subtitle">请输入主密码以解锁</p>
+          <form id="form-login" aria-label="登录表单">
+            <div class="form-group">
+              <label for="login-password">主密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="login-password" name="password" required
+                       placeholder="请输入主密码" autocomplete="current-password" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="login-password">👁</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-login">解锁</button>
+          </form>
+          <form id="form-setup" style="display: none;" aria-label="设置主密码表单">
+            <div class="form-group">
+              <label for="setup-password">设置主密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="setup-password" name="password" required
+                       placeholder="请输入主密码" autocomplete="new-password" minlength="6" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="setup-password">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setup-password-confirm">确认主密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="setup-password-confirm" name="passwordConfirm" required
+                       placeholder="请再次输入主密码" autocomplete="new-password" minlength="6" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="setup-password-confirm">👁</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-setup">设置密码并开始</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 账号列表视图 -->
+    <section id="view-account-list" class="view view-hidden" aria-label="账号列表">
+      <div class="view-content">
+        <div class="search-bar">
+          <div class="search-input-wrapper">
+            <input type="search" id="search-keyword" placeholder="搜索平台、用户名或备注..." aria-label="搜索账号" autocomplete="off">
+          </div>
+          <div class="filter-controls">
+            <select id="filter-platform" aria-label="按平台筛选"><option value="">所有平台</option></select>
+            <select id="filter-category" aria-label="按分类筛选"><option value="">所有分类</option></select>
+          </div>
+        </div>
+        <div id="account-list" class="account-list" role="list" aria-label="账号记录列表"></div>
+        <div id="empty-state" class="empty-state" style="display: none;"><p>未找到匹配的账号记录</p></div>
+        <div id="pagination" class="pagination" style="display: none;" role="navigation" aria-label="分页导航">
+          <button class="btn btn-secondary btn-page" id="btn-prev-page" aria-label="上一页">‹ 上一页</button>
+          <span id="page-info" class="page-info"></span>
+          <button class="btn btn-secondary btn-page" id="btn-next-page" aria-label="下一页">下一页 ›</button>
+        </div>
+        <button class="btn btn-primary btn-fab" id="btn-add-account" aria-label="添加新账号">+ 添加账号</button>
+      </div>
+    </section>
+
+    <!-- 账号详情视图 -->
+    <section id="view-account-detail" class="view view-hidden" aria-label="账号详情">
+      <div class="view-content">
+        <div class="card detail-card">
+          <div class="detail-header">
+            <h2 id="detail-platform" class="detail-platform"></h2>
+            <div class="detail-actions">
+              <button class="btn btn-secondary" id="btn-edit-account" aria-label="编辑账号">✏ 编辑</button>
+              <button class="btn btn-danger" id="btn-delete-account" aria-label="删除账号">🗑 删除</button>
+            </div>
+          </div>
+          <div class="detail-body">
+            <div class="detail-field">
+              <span class="detail-label">用户名</span>
+              <span id="detail-username" class="detail-value"></span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">密码</span>
+              <div class="password-display-wrapper">
+                <span id="detail-password" class="detail-value password-masked">●●●●●●●●</span>
+                <button type="button" class="btn-toggle-password" id="btn-toggle-detail-password" aria-label="切换密码可见性">👁</button>
+                <button type="button" class="btn btn-ghost btn-copy" id="btn-copy-password" aria-label="复制密码">📋 复制</button>
+              </div>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">分类</span>
+              <div id="detail-categories" class="category-tags"></div>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">备注</span>
+              <span id="detail-notes" class="detail-value"></span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">创建时间</span>
+              <span id="detail-created" class="detail-value detail-meta"></span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">更新时间</span>
+              <span id="detail-updated" class="detail-value detail-meta"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 添加/编辑账号表单视图 -->
+    <section id="view-account-form" class="view view-hidden" aria-label="账号表单">
+      <div class="view-content">
+        <div class="card form-card">
+          <h2 id="form-title" class="card-title">添加账号</h2>
+          <form id="form-account" aria-label="账号信息表单">
+            <input type="hidden" id="form-account-id" name="id">
+            <div class="form-group">
+              <label for="form-platform">平台名称 <span class="required" aria-hidden="true">*</span></label>
+              <input type="text" id="form-platform" name="platform" required placeholder="例如：GitHub、Google" aria-required="true">
+            </div>
+            <div class="form-group">
+              <label for="form-username">用户名 <span class="required" aria-hidden="true">*</span></label>
+              <input type="text" id="form-username" name="username" required placeholder="请输入用户名" aria-required="true">
+            </div>
+            <div class="form-group">
+              <label for="form-password">密码 <span class="required" aria-hidden="true">*</span></label>
+              <div class="password-input-wrapper">
+                <input type="password" id="form-password" name="password" required placeholder="请输入密码" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="form-password">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="form-categories">分类标签</label>
+              <input type="text" id="form-categories" name="categories" placeholder="多个标签用逗号分隔，例如：开发工具,代码托管">
+              <small class="form-hint">多个标签用逗号分隔</small>
+            </div>
+            <div class="form-group">
+              <label for="form-notes">备注</label>
+              <textarea id="form-notes" name="notes" rows="3" placeholder="可选备注信息"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="btn-cancel-form">取消</button>
+              <button type="submit" class="btn btn-primary" id="btn-save-account">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设置视图 -->
+    <section id="view-settings" class="view view-hidden" aria-label="设置">
+      <div class="view-content">
+        <h2 class="section-title">设置</h2>
+        <div class="card settings-card">
+          <h3 class="card-title">修改主密码</h3>
+          <form id="form-change-password" aria-label="修改主密码表单">
+            <div class="form-group">
+              <label for="current-password">当前密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="current-password" name="currentPassword" required placeholder="请输入当前主密码" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="current-password">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="new-password">新密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="new-password" name="newPassword" required placeholder="请输入新主密码" minlength="6" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="new-password">👁</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="new-password-confirm">确认新密码</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="new-password-confirm" name="newPasswordConfirm" required placeholder="请再次输入新主密码" minlength="6" aria-required="true">
+                <button type="button" class="btn-toggle-password" aria-label="切换密码可见性" data-target="new-password-confirm">👁</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">修改密码</button>
+          </form>
+        </div>
+        <div class="card settings-card">
+          <h3 class="card-title">数据导出</h3>
+          <p class="card-description">将所有账号数据以加密格式导出为 JSON 文件下载。</p>
+          <button class="btn btn-secondary" id="btn-export" aria-label="导出数据">📤 导出数据</button>
+        </div>
+        <div class="card settings-card">
+          <h3 class="card-title">数据导入</h3>
+          <p class="card-description">从导出的 JSON 文件中导入账号数据。</p>
+          <div class="form-group">
+            <label for="import-file">选择导入文件</label>
+            <input type="file" id="import-file" accept=".json" aria-label="选择导入文件">
+          </div>
+          <button class="btn btn-secondary" id="btn-import" aria-label="导入数据">📥 导入数据</button>
+        </div>
+        <div class="card settings-card">
+          <h3 class="card-title">登出</h3>
+          <p class="card-description">锁定账号数据，需要重新输入主密码才能访问。</p>
+          <button class="btn btn-danger" id="btn-logout" aria-label="登出">🔒 登出</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/crypto.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/views/login.js"></script>
+  <script src="js/views/account-list.js"></script>
+  <script src="js/views/account-detail.js"></script>
+  <script src="js/views/account-form.js"></script>
+  <script src="js/views/settings.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
